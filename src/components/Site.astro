@@ -1,0 +1,126 @@
+---
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/newsreader';
+import '@fontsource/rouge-script/latin-400.css';
+import '../styles/site.css';
+import NotebookBackdrop from './NotebookBackdrop.astro';
+import { copy, menu, sectionPath, type Locale, type Section } from '../lib/site';
+
+interface Props { locale: Locale; section: Section; missing?: boolean }
+const { locale, section, missing = false } = Astro.props;
+const t = copy[locale];
+const isHome = section === 'home' && !missing;
+const title = missing ? t.unavailable : isHome ? t.name : t.sections[section as Exclude<Section, 'home'>][0];
+const description = isHome || missing ? t.description : t.sections[section as Exclude<Section, 'home'>][1];
+const otherLocale = locale === 'en' ? 'pt' : 'en';
+const linkedin = 'https://www.linkedin.com/in/diogo-castro-almeida-9ab249349/';
+const github = 'https://github.com/diogofca';
+const goodreads = 'https://www.goodreads.com/user/show/151480089-diogo-almeida';
+const local = import.meta.env.PUBLIC_USE_EMULATORS === 'true' || import.meta.env.DEV;
+---
+<!doctype html>
+<html lang={locale === 'pt' ? 'pt-PT' : 'en'} data-locale={locale} data-section={section} data-missing={String(missing)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={isHome ? title : `${title} · ${t.name}`} />
+    <meta property="og:description" content={description} />
+    {(local || missing) && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="alternate" hreflang="en" href={sectionPath('en', section)} />
+    <link rel="alternate" hreflang="pt-PT" href={sectionPath('pt', section)} />
+    <title>{isHome ? title : `${title} · ${t.name}`}</title>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('diogo-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <NotebookBackdrop />
+    <a class="skip" href="#main">{t.skip}</a>
+    <header class="topbar">
+      <div class="wrap top-inner">
+        <a class="brand" href={sectionPath(locale, 'home')} aria-label={t.name}><span>DA</span><span class="brand-name">{t.name}</span></a>
+        <button id="menu-button" class="menu-button quiet-button" type="button" aria-expanded="false" aria-controls="primary-nav">{t.menuLabel}</button>
+        <nav id="primary-nav" aria-label={t.menuLabel}>
+          {menu.map((item, index) => <a hidden data-nav={item} href={sectionPath(locale, item)} aria-current={section === item ? 'page' : undefined}>{t.nav[index]}</a>)}
+        </nav>
+        <div class="tools">
+          <a id="language-link" class="locale" href={sectionPath(otherLocale, section)} hreflang={otherLocale} lang={otherLocale} aria-label={t.language}>{otherLocale.toUpperCase()}</a>
+          <button type="button" id="theme-toggle" class="theme-switch quiet-button" aria-label={t.theme} title={t.theme}><span aria-hidden="true">◐</span></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      {isHome ? <>
+        <section class="hero">
+          <div class="hero-text">
+            <h1 id="profile-name">{t.name}</h1>
+            <p id="profile-subtitle" class="lead" hidden></p>
+            <div class="hero-links">
+              <a hidden data-nav="documents" class="button primary" href={sectionPath(locale, 'documents')}>{t.documents}</a>
+              <a class="button" href={linkedin} rel="me noopener">{t.linkedin}</a>
+              <a class="button" href={github} rel="me noopener">GitHub</a>
+            </div>
+          </div>
+          <figure class="hero-art">
+            <canvas id="surface" width="1000" height="760" role="img" aria-label={t.portrait}></canvas>
+            <img id="homepage-image" alt="" hidden />
+            <figcaption id="surface-caption"><span>z = cos(r) · e<sup>−r/8</sup></span><span>{locale === 'pt' ? 'Superfície radial' : 'Radial surface'}</span></figcaption>
+          </figure>
+        </section>
+        <section class="home-block">
+          <div class="section-intro"><h2>{t.aboutHeading}</h2><div id="profile-body" class="prose"><p>{t.aboutText}</p></div></div>
+          <div id="feature-list" class="feature-list"></div>
+        </section>
+      </> : <>
+        <section class="article-shell" id="article-shell" hidden></section>
+        <section id="section-shell" hidden={!missing}>
+          <header class="page-heading"><h1 id="page-title">{title}</h1><p id="page-description">{missing ? t.unavailableDetail : description}</p></header>
+          <div id="globe-mount" hidden></div>
+          <div id="entry-list" class:list={['entry-list', `section-${section}`]}></div>
+          <button type="button" id="load-more" class="button" hidden>{t.more}</button>
+        </section>
+        <p id="page-status" role="status" class="page-status" hidden={missing}>{t.loading}</p>
+      </>}
+    </main>
+    <footer>
+      <div class="wrap footer-inner">
+        <p>{t.footer}</p>
+        <div class="footer-links">
+          {local && <span class="preview-label">{t.local}</span>}
+          <a href={goodreads} rel="me noopener">Goodreads</a>
+          <button type="button" id="family-open" class="text-button">{t.access}</button>
+          <a href="/control/" id="control-link" hidden>{t.control}</a>
+        </div>
+      </div>
+    </footer>
+    <dialog id="family-dialog" aria-labelledby="family-heading">
+      <div class="dialog-inner">
+        <button type="button" id="family-close" class="quiet-button dialog-close" aria-label={t.cancel}>×</button>
+        <h2 id="family-heading">{t.access}</h2>
+        <p id="account-status" role="status">{t.familyPrompt}</p>
+        <button type="button" id="sign-in" class="button primary">{t.signIn}</button>
+        <button type="button" id="sign-out" class="button" hidden>{t.signOut}</button>
+        <form id="family-email-form">
+          <label for="family-email">{t.familyEmail}</label>
+          <input id="family-email" type="email" autocomplete="email" maxlength="254" required />
+          <button type="submit" id="family-email-submit" class="button">{t.sendEmailLink}</button>
+          <button type="button" id="family-email-retry" class="text-button" hidden>{t.newEmailLink}</button>
+        </form>
+        {local && <div id="demo-accounts" class="demo-accounts">
+          <p>{t.demo}</p>
+          <button type="button" data-demo="family" class="button">{t.familyDemo}</button>
+          <button type="button" data-demo="visitor" class="button">{t.guestDemo}</button>
+          <button type="button" data-demo="owner" class="button">{t.ownerDemo}</button>
+        </div>}
+      </div>
+    </dialog>
+    <script>
+      import '../lib/client';
+    </script>
+  </body>
+</html>

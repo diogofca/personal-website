@@ -1,0 +1,13 @@
+---
+import Site from '../components/Site.astro';
+import { menu, type Locale, type Section } from '../lib/site';
+
+export function getStaticPaths() {
+  return (['en', 'pt'] as const).flatMap(locale => [
+    { params: { page: locale }, props: { locale, section: 'home' } },
+    ...menu.map(section => ({ params: { page: `${locale}/${section}` }, props: { locale, section } })),
+  ]);
+}
+const { locale, section } = Astro.props as { locale: Locale; section: Section };
+---
+<Site locale={locale} section={section} />

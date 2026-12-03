@@ -1,0 +1,151 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedAccount() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && (request.auth.token.firebase.sign_in_provider == 'google.com'
+          || (request.auth.token.firebase.sign_in_provider == 'password' && projectIsDemo()));
+    }
+
+    function projectIsDemo() {
+      let config = /databases/$(database)/documents/config/localPreview;
+      return exists(config) && get(config).data.enabled == true;
+    }
+
+    function isOwner() {
+      return verifiedAccount()
+        && get(/databases/$(database)/documents/config/owner).data.uid == request.auth.uid;
+    }
+
+    function isFamily() {
+      return hasApprovedEmail() || (verifiedAccount()
+        && (isOwner() || exists(/databases/$(database)/documents/members/$(request.auth.uid))));
+    }
+
+    function validEmailKey(email) {
+      return email is string && email.size() <= 254
+        && email.matches('^[a-z0-9._%+!-]+@[a-z0-9-]+([.][a-z0-9-]+)+$');
+    }
+
+    function hasMailboxIdentity() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && validEmailKey(request.auth.token.email.lower())
+        && (request.auth.token.firebase.sign_in_provider == 'password'
+          || (request.auth.token.firebase.sign_in_provider == 'google.com'
+            && request.auth.token.email.lower().matches('.*@gmail[.]com$')));
+    }
+
+    function hasApprovedEmail() {
+      return hasMailboxIdentity() && emailIsListed(request.auth.token.email.lower());
+    }
+
+    function emailIsListed(email) {
+      return exists(/databases/$(database)/documents/familyEmails/$(email));
+    }
+
+    function validContent(id) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['kind', 'slug', 'en', 'pt', 'url', 'secondaryUrl', 'date',
+          'extra', 'country', 'latitude', 'longitude', 'rating', 'language',
+          'variant', 'updatedAt', 'example', 'visibility', 'attachment', 'imageAlt'])
+        && data.kind in ['home', 'experience', 'documents', 'projects', 'books', 'writing', 'travel', 'quotes']
+        && data.slug is string && data.slug.matches('[a-z0-9]+(-[a-z0-9]+)*')
+        && data.slug.size() <= 100 && id == data.kind + '--' + data.slug
+        && data.updatedAt is timestamp
+        && (data.language == 'en' || data.language == 'pt')
+        && validTranslation(data.en) && validTranslation(data.pt)
+        && (data.en.title.size() > 0 || data.pt.title.size() > 0)
+        && (!('visibility' in data) || data.visibility in ['public', 'family'])
+        && validContentFile(id, data);
+    }
+
+    function validContentFile(id, data) {
+      return data.kind == 'documents'
+        ? validAttachment(data.attachment) && !('imageAlt' in data)
+        : (id == 'home--profile' && 'attachment' in data
+          ? validAttachment(data.attachment) && data.attachment.name.lower().matches('.*[.](jpg|jpeg|png|webp)')
+            && data.imageAlt is map && data.imageAlt.keys().hasOnly(['en','pt'])
+            && data.imageAlt.en is string && data.imageAlt.en.size() <= 240
+            && data.imageAlt.pt is string && data.imageAlt.pt.size() <= 240
+          : !('attachment' in data) && !('imageAlt' in data));
+    }
+
+    function validAttachment(file) {
+      return file is map && file.keys().hasOnly(['id', 'name', 'size', 'chunks'])
+        && file.id is string && file.id.matches('[A-Za-z0-9]{20}')
+        && file.name is string && file.name.size() > 0 && file.name.size() <= 180
+        && file.size is int && file.size > 0 && file.size <= 4194304
+        && file.chunks is int && file.chunks > 0 && file.chunks <= 8
+        && file.size > (file.chunks - 1) * 524288 && file.size <= file.chunks * 524288;
+    }
+
+    function publishedFile(collection, entry, version) {
+      let path = /databases/$(database)/documents/$(collection)/$(entry);
+      return exists(path) && 'attachment' in get(path).data && get(path).data.attachment.id == version;
+    }
+
+    function forAudience(audience) {
+      return !('visibility' in request.resource.data) || request.resource.data.visibility == audience;
+    }
+
+    // Older timeline records stay in Firestore but are excluded from all client reads.
+    function isArchivedId(id) {
+      return id.matches('timeline--.*');
+    }
+
+    function validTranslation(value) {
+      return value is map && value.keys().hasOnly(['title','subtitle','body'])
+        && value.title is string && value.title.size() <= 180
+        && value.subtitle is string && value.subtitle.size() <= 600
+        && value.body is string && value.body.size() <= 50000;
+    }
+
+    match /config/{id} {
+      allow get: if id == 'owner' && isOwner();
+    }
+    match /publicContent/{id} {
+      allow get: if !isArchivedId(id);
+      allow list: if resource.data.kind != 'timeline';
+      allow create, update: if isOwner() && validContent(id) && forAudience('public');
+      allow delete: if isOwner() && !isArchivedId(id);
+    }
+    match /familyContent/{id} {
+      allow get: if isFamily() && !isArchivedId(id);
+      allow list: if isFamily() && resource.data.kind != 'timeline';
+      allow create, update: if isOwner() && validContent(id) && forAudience('family');
+      allow delete: if isOwner() && !isArchivedId(id);
+    }
+    match /drafts/{id} {
+      allow get, delete: if isOwner() && !isArchivedId(id);
+      allow list: if isOwner() && resource.data.kind != 'timeline';
+      allow create, update: if isOwner() && validContent(id);
+    }
+    match /documentFiles/{entry}/versions/{version}/chunks/{index} {
+      allow get: if publishedFile('publicContent', entry, version)
+        || (isFamily() && publishedFile('familyContent', entry, version)) || isOwner();
+      allow create: if isOwner() && (entry == 'home--profile' || entry.matches('documents--[a-z0-9-]+'))
+        && version.matches('[A-Za-z0-9]{20}') && index.matches('[0-7]')
+        && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes
+        && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 524288;
+      allow delete: if isOwner();
+    }
+    match /members/{uid} {
+      allow get: if isOwner() || (verifiedAccount() && request.auth.uid == uid);
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['label','addedAt'])
+        && request.resource.data.label is string
+        && request.resource.data.label.size() <= 120
+        && request.resource.data.addedAt is timestamp;
+    }
+    match /familyEmails/{email} {
+      allow get: if isOwner() || (hasMailboxIdentity() && request.auth.token.email.lower() == email);
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner() && validEmailKey(email)
+        && request.resource.data.keys().hasOnly(['label', 'addedAt'])
+        && request.resource.data.label is string && request.resource.data.label.size() <= 120
+        && request.resource.data.addedAt is timestamp;
+    }
+  }
+}

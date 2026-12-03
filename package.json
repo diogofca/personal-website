@@ -1,0 +1,35 @@
+{
+  "name": "diogo-personal-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1",
+    "preview": "firebase emulators:start --only auth,firestore,hosting --project demo-personal-website",
+    "build": "astro build",
+    "check": "astro check",
+    "local:seed": "node scripts/seed-local.mjs",
+    "test:rules": "node --test tests/firestore.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5",
+    "@fontsource-variable/newsreader": "^5",
+    "@fontsource/rouge-script": "^5",
+    "astro": "^5",
+    "d3-geo": "^3",
+    "dompurify": "^3",
+    "firebase": "^11",
+    "marked": "^15",
+    "topojson-client": "^3",
+    "world-atlas": "^2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9",
+    "@firebase/rules-unit-testing": "^4",
+    "@types/d3-geo": "^3",
+    "@types/geojson": "^7946",
+    "@types/topojson-client": "^3",
+    "@types/topojson-specification": "^1",
+    "firebase-admin": "^13",
+    "typescript": "^5"
+  }
+}

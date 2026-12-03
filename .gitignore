@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+public/control/
+public/maps/
+.env*
+!.env.example
+.firebase/
+*-debug.log
+admin/.dart_tool/
+admin/.flutter-plugins-dependencies
+admin/build/
+admin/.idea/
+private-inputs/
+.DS_Store
+.Rhistory

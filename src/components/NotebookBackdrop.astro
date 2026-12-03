@@ -1,0 +1,89 @@
+---
+const equations = [
+  { x: 7, y: 13, tilt: -13, ink: .92, text: '∀ ε > 0' },
+  { x: 45, y: 7, tilt: 5, ink: .60, text: 'x ∈ ℝ' },
+  { x: 86, y: 13, tilt: -8, ink: .95, text: 'f(−x) = f(x)' },
+  { x: 95, y: 36, tilt: 11, ink: .9, text: 'e^(iπ) + 1 = 0' },
+  { x: 51, y: 37, tilt: -9, ink: .70, text: '∇ · ∇φ = Δφ' },
+  { x: 9, y: 48, tilt: 7, ink: .85, text: '∑ 1/n² = π²/6' },
+  { x: 62, y: 61, tilt: -12, ink: .70, text: '∫₀¹ x² dx = ⅓' },
+  { x: 91, y: 74, tilt: -10, ink: 1, text: 'aₙ₊₂ = aₙ₊₁ + aₙ' },
+  { x: 46, y: 82, tilt: 9, ink: .75, text: 'A ∩ B ⊆ A' },
+  { x: 5, y: 89, tilt: -12, ink: .93, text: '∂²u / ∂x²' },
+  { x: 74, y: 94, tilt: -5, ink: .85, text: 'x → 0' },
+];
+const quotePositions = [
+  { x: 70, y: 23, tilt: -9, ink: 1 },
+  { x: 74, y: 49, tilt: 7, ink: .96 },
+  { x: 24, y: 72, tilt: -5, ink: .9 },
+];
+---
+
+<div class="notebook" aria-hidden="true">
+  {equations.map(equation => (
+    <span class="formula note" style={`--x:${equation.x}%;--y:${equation.y}%;--tilt:${equation.tilt}deg;--ink-strength:${equation.ink}`}>{equation.text}</span>
+  ))}
+  {quotePositions.map(position => (
+    <figure class="notebook-quote note" data-background-quote hidden style={`--x:${position.x}%;--y:${position.y}%;--tilt:${position.tilt}deg;--ink-strength:${position.ink}`}>
+      <blockquote></blockquote>
+      <figcaption hidden></figcaption>
+    </figure>
+  ))}
+</div>
+
+<style>
+  .notebook {
+    position: fixed;
+    inset: 78px 0 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--accent);
+    opacity: .21;
+    background-image:
+      radial-gradient(circle, color-mix(in srgb, currentColor 32%, transparent) .65px, transparent .9px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(90deg, #000 4%, #000a 24%, #0006 48%, #000a 74%, #000 96%);
+  }
+  .note {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    display: grid;
+    gap: .15em;
+    transform: translate(-50%, -50%) rotate(var(--tilt));
+    opacity: var(--ink-strength);
+    white-space: nowrap;
+    line-height: 1;
+    user-select: none;
+  }
+  .formula { font: italic 400 clamp(1.3rem, 2.4vw, 2.4rem)/1.1 'Cambria Math', 'STIX Two Math', var(--serif); }
+  .notebook-quote {
+    margin: 0;
+    width: min(32vw, 24rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font: 400 clamp(2rem, 3vw, 3.5rem)/1 'Rouge Script', cursive;
+  }
+  .notebook-quote blockquote { margin: 0; }
+  .notebook-quote[data-long] { font-size: clamp(1.65rem, 2.3vw, 2.6rem); }
+  .notebook-quote figcaption { margin-inline-start: .9em; font-size: .64em; }
+  @media (min-width: 691px) {
+    :global(html[data-section='home']) .notebook-quote:first-of-type { left: 29%; top: 74%; }
+    :global(html[data-section='home']) .notebook-quote:nth-of-type(2) { left: 27%; top: 12%; }
+    :global(html[data-section='home']) .notebook-quote:nth-of-type(3) { left: 62%; top: 87%; }
+  }
+  @media (max-width: 690px) {
+    .notebook {
+      inset-block-start: 62px;
+      opacity: .17;
+      mask-image: linear-gradient(90deg, #000b 2%, #0006 42%, #000a 100%);
+    }
+    .formula:nth-child(2n) { display: none; }
+    .formula:nth-child(3) { left: 79%; }
+    .formula:nth-child(7) { left: 78%; }
+    .formula:nth-child(11) { left: 70%; }
+    .notebook-quote { left: 51%; top: 32%; width: min(68vw, 22rem); }
+    .notebook-quote ~ .notebook-quote { display: none; }
+  }
+</style>

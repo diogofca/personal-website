@@ -1,0 +1,20 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "hosting": {
+    "public": "dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      { "source": "/control", "destination": "/control/index.html" },
+      { "source": "/en/writing/**", "destination": "/en/writing/index.html" },
+      { "source": "/pt/writing/**", "destination": "/pt/writing/index.html" }
+    ]
+  },
+  "emulators": {
+    "hosting": { "host": "127.0.0.1", "port": 4323 },
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "firestore": { "host": "127.0.0.1", "port": 8080 },
+    "ui": { "enabled": true, "host": "127.0.0.1", "port": 4000 },
+    "hub": { "host": "127.0.0.1", "port": 4400 },
+    "singleProjectMode": true
+  }
+}

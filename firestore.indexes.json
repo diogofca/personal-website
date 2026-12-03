@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    { "collectionGroup": "publicContent", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "kind", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" }
+    ] },
+    { "collectionGroup": "familyContent", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "kind", "order": "ASCENDING" }, { "fieldPath": "date", "order": "DESCENDING" }
+    ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "chunks", "fieldPath": "data", "indexes": [] }
+  ]
+}
